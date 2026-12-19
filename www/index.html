@@ -11,11 +11,11 @@ main{max-width:640px;margin:0 auto;padding:16px}
 h1{font-size:22px;margin:0}
 #cfg{background:none;border:0;color:var(--mut);font-size:24px;padding:6px 10px}
 nav{display:flex;gap:8px;margin-bottom:14px}
-nav button{flex:1;padding:12px;border:1px solid var(--line);background:none;color:var(--mut);border-radius:10px;font-size:15px}
+nav button{flex:1;padding:12px 4px;border:1px solid var(--line);background:none;color:var(--mut);border-radius:10px;font-size:14px}
 nav button.on{background:var(--card);color:var(--tx);border-color:var(--ac)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
 label.l{display:block;color:var(--mut);font-size:14px;margin:8px 0 4px}
-input,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
+input,textarea,select{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
 input[type=file]{padding:8px}
 input::file-selector-button{background:var(--ac);border:0;border-radius:8px;padding:8px 12px;font-weight:700;margin-right:10px}
 textarea{min-height:80px;margin-top:8px}
@@ -37,12 +37,17 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;user-select
 .msg{color:var(--mut);margin-top:10px}.err{color:var(--er)}
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:9}
 #sheet.open{display:flex}
-#sheet .card{width:100%;max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+#sheet .card{max-height:92vh;overflow:auto;width:100%;max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+a.lnk{display:block;text-align:center;text-decoration:none;color:#1a1a1a;background:var(--ac);border-radius:10px;padding:13px;font-weight:700;margin:6px 0 4px}
+.hint{color:var(--mut);font-size:14px;margin:6px 0}
+.seg{display:flex;gap:8px;margin-top:6px}.seg button{flex:1;padding:12px;border:1px solid var(--line);background:none;color:var(--mut);border-radius:10px;font-size:16px}
+.seg button.on{background:var(--ac);color:#1a1a1a;border-color:var(--ac);font-weight:700}
+.row input{min-width:0}#btxt{min-height:170px}.row .cp{padding:8px 10px}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--tx);color:#111;padding:10px 18px;border-radius:20px;opacity:0;pointer-events:none;transition:.2s;z-index:20}
 #toast.on{opacity:1}
 </style></head><body><main>
 <div class="top"><h1>Prompts TikTok</h1><button id="cfg" aria-label="Configurações">⚙</button></div>
-<nav><button id="t1" class="on">Vídeo → prompts</button><button id="t2">Legendas</button></nav>
+<nav><button id="t1" class="on">Prompts</button><button id="t2">Legendas IA</button><button id="t3">Sorteio</button></nav>
 
 <section id="p1">
 <div class="card">
@@ -67,14 +72,38 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;user-select
 </div>
 <div id="lout"></div>
 </section>
+
+<section id="p3" hidden>
+<div class="card">
+<label class="l">Quantas legendas por vez?</label>
+<div class="seg" id="qty"><button data-n="1">1</button><button data-n="3" class="on">3</button><button data-n="5">5</button><button data-n="10">10</button></div>
+<button class="btn" id="sgo">Sortear legendas</button>
+<div id="sinfo" class="hint"></div>
+<button class="cp" id="sreset">Zerar histórico</button>
+</div>
+<div id="sout"></div>
+</section>
 </main>
 
 <div id="sheet"><div class="card">
 <div class="hd"><span>Configurações</span></div>
-<label class="l">Chave do Gemini (Google AI Studio)</label>
-<div class="row"><input id="key" type="password" autocomplete="off"><button class="cp" id="eye">Mostrar</button></div>
+<div class="seg" id="stabs"><button data-t="g" class="on">Geral</button><button data-t="x">Textos</button></div>
+<div id="sg">
+<a class="lnk" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Pegar chave grátis no AI Studio ↗</a>
+<div class="hint">Entre com a conta de 18+, toque em Create API key e copie. Ao voltar aqui, a chave cola sozinha (ou toque em Colar).</div>
+<label class="l">Chave do Gemini</label>
+<div class="row"><input id="key" type="password" autocomplete="off"><button class="cp" id="paste">Colar</button><button class="cp" id="eye">Mostrar</button></div>
 <label class="l">Modelo</label><input id="mod" value="gemini-flash-latest">
 <button class="btn" id="sv">Salvar</button>
+</div>
+<div id="sx" hidden>
+<div class="hint">Edite as frases do sorteio. Uma por linha.</div>
+<label class="l">Lista</label><select id="bsel"></select>
+<textarea id="btxt"></textarea>
+<div id="bcount" class="hint"></div>
+<button class="btn" id="bsave">Salvar lista</button>
+<button class="btn sec" id="bdef">Voltar ao padrão</button>
+</div>
 <button class="btn sec" id="cl">Fechar</button>
 </div></div>
 <div id="toast"></div>
@@ -123,12 +152,16 @@ const sheet=$("sheet"),openS=v=>sheet.classList.toggle("open",v);
 $("cfg").onclick=()=>openS(true);$("cl").onclick=()=>openS(false);
 sheet.onclick=e=>{if(e.target===sheet)openS(false)};
 $("eye").onclick=()=>{const k=$("key"),s=k.type=="password";k.type=s?"text":"password";$("eye").textContent=s?"Ocultar":"Mostrar"};
+const KEYRE=/^AIza[\w-]{30,}$/;
+$("paste").onclick=async()=>{try{const t=(await navigator.clipboard.readText()||"").trim().replace(/["'\s]/g,"");if(t){$("key").value=t;toast("Colado")}else toast("Nada copiado ainda")}catch(e){toast("Cole manualmente no campo")}};
+document.addEventListener("visibilitychange",async()=>{if(document.hidden||!sheet.classList.contains("open")||$("key").value)return;
+ try{const t=(await navigator.clipboard.readText()||"").trim();if(KEYRE.test(t)){$("key").value=t;toast("Chave colada. Toque em Salvar")}}catch(e){}});
 $("sv").onclick=()=>{ls("key",$("key").value.trim().replace(/["'\s]/g,""));ls("mod",$("mod").value.trim()||DEF);openS(false);toast("Configurações salvas")};
 if(!ls("key"))openS(true);
 /* abas */
-function tab(n){$("p1").hidden=n!=1;$("p2").hidden=n!=2;$("t1").className=n==1?"on":"";$("t2").className=n==2?"on":"";ls("tab",n);
+function tab(n){for(const i of [1,2,3]){$("p"+i).hidden=n!=i;$("t"+i).className=n==i?"on":""}ls("tab",n);
  if(n==2&&!$("ltema").value.trim()&&fala)$("ltema").value=fala;window.scrollTo(0,0)}
-$("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);
+$("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);$("t3").onclick=()=>tab(3);
 /* detalhes e rascunhos */
 const setDet=()=>{$("dbox").hidden=!$("det").checked;ls("det",$("det").checked?"1":"0")};
 $("det").checked=ls("det")=="1";$("tema").value=ls("tema")||"";$("ltema").value=ls("ltema")||"";setDet();
@@ -182,8 +215,54 @@ $("lgo").onclick=()=>{const t=$("ltema").value.trim(),el=$("lst");
   say(el,"Criando as legendas...",0,1);
   const o=await gem([{text:"Assunto/fala do vídeo: "+t}],LRULES,el,45000);
   show(o,NL,$("lout"),"res2");say(el,"Pronto. Toque em Copiar na que preferir.");$("lout").scrollIntoView({behavior:"smooth"})})};
+/* legendas por sorteio (sem IA) */
+const DEFS={
+abertura:{n:"Abertura",d:["A vida ensina que o tempo é o bem mais caro, e você escolheu gastar um pouco comigo.","Quem já viveu bastante sabe que uma boa conversa vale mais que muita coisa.","Com o tempo a gente aprende que o que importa mesmo cabe num abraço e num café.","A vida na roça me ensinou a dar valor ao que é simples.","Tem dia que a gente só precisa de alguém que escute com calma.","O tempo passa depressa, e quem para pra ouvir o outro já ganhou o dia.","A gente aprende cedo que respeito e gentileza não saem de moda.","Se você chegou até aqui, é porque ainda sabe valorizar o que é de verdade.","Eu aprendi que a palavra certa na hora certa muda um dia inteiro.","A paciência é uma das coisas mais bonitas que a vida ensina.","Nem tudo que é bom faz barulho, às vezes vem num vídeo de poucos minutos.","Quem tem experiência de vida sabe: o que é feito com carinho dura mais."]},
+acolhimento:{n:"Acolhimento",d:["O que eu quero mesmo é que você se sinta lembrado e bem-vindo.","Aqui você é sempre bem-vindo, pode chegar sem cerimônia.","Fico feliz de ter você por aqui, de coração.","Pode ficar à vontade, aqui quem chega com respeito é bem recebido.","Quero que você saia daqui com o coração mais leve.","Cada pessoa que passa por aqui faz diferença pra mim.","Obrigado por reservar um pedacinho do seu dia pra mim.","É bom saber que tem gente do outro lado, ouvindo com atenção.","Você merece um momento de calma, e aqui eu te ofereço isso.","Seja quem for, de onde for, aqui tem lugar pra você."]},
+reflexao:{n:"Reflexão",d:["Nos dias ruins, o que segura a gente é o respeito e o jeito de rir junto.","O que sustenta qualquer amizade é a sinceridade e a boa vontade.","Cuidar das pequenas coisas é o que faz a vida ficar boa de verdade.","Quem sabe ouvir e quem sabe agradecer nunca fica sozinho de verdade.","Nada vale mais que uma boa risada em dia difícil.","A gentileza é a moeda que todo mundo entende.","O segredo de uma vida boa é gostar das coisas simples.","Os anos ensinam que o carinho de verdade não precisa de enfeite.","Quem planta respeito colhe amizade, esse é o ditado da roça.","Em toda estrada, é a companhia boa que faz o caminho ficar leve.","Gratidão pelo pouco é o que enche a vida de muito.","Até o dia mais pesado fica melhor com uma palavra amiga."]},
+chamada:{n:"Chamada (seguir e marcar)",d:["Marca aquela pessoa que gosta de uma boa conversa e segue o perfil pra gente continuar por aqui.","Manda esse vídeo pra quem merece ouvir isso e segue o perfil.","Marca alguém especial que precisa dessa mensagem e segue o perfil.","Compartilha com aquela amiga de longa data e segue o perfil pra não perder os próximos.","Segue o perfil e deixa o seu like, isso me ajuda demais.","Segue aqui, curte o vídeo e marca quem gosta de conversa boa.","Toca em seguir, deixa o like e vem fazer parte desse cantinho.","Se esse vídeo falou com você, segue o perfil e curte pra eu saber.","Segue o perfil pra receber as próximas mensagens e curte esse vídeo com carinho.","Marca quem você gosta de ouvir e segue o perfil pra gente continuar essa conversa."]},
+comentario:{n:"Pedido de comentário (use {p})",d:['Comenta aqui embaixo: "{p}".','Escreve nos comentários só "{p}".','Me responde rapidinho: "{p}".','Se você chegou até aqui, comenta "{p}".','Deixa um "{p}" nos comentários pra eu ver você.','Quer continuar vendo? Escreve "{p}".','Digita "{p}" aqui embaixo e pronto.','Me conta se você está aí: "{p}".','Um "{p}" seu já me deixa feliz.','É só escrever "{p}" nos comentários.','Responde aqui com "{p}" pra eu saber.','Agora comenta "{p}" e me mostra que está aqui.']},
+palavras:{n:"Palavras do comentário",d:["oi","eu quero","tô aqui","sim","presente"]},
+despedida:{n:"Despedida",d:["Um forte abraço, de coração.","Até o próximo vídeo, e fica bem.","Um abraço apertado pra você.","Cuida bem de você, tá?","Que o seu dia seja leve.","Fica na paz e volta sempre.","Um carinho de quem te recebe de braços abertos.","Até já, com muito respeito e carinho."]},
+hashtags:{n:"Hashtags",d:["#fazendeiro","#vidasimples","#amor","#vidanaroça","#roça","#homemdaroça","#campo","#coroa"]}};
+const ORD=["abertura","acolhimento","reflexao","chamada","comentario","palavras","despedida"];
+const getL=k=>{const c=jget("blk_"+k);return Array.isArray(c)&&c.length?c:DEFS[k].d};
+const gcd=(x,y)=>y?gcd(y,x%y):x;
+let LS=[],RAD=[],NS=1,sa=+ls("sa"),sb=+ls("sb"),sc=+ls("sc")||0;
+function sinit(){sa=Math.round(NS*.6180339887);while(gcd(sa,NS)!==1)sa++;sb=Math.floor(Math.random()*NS);sc=0;ls("sa",sa);ls("sb",sb);ls("sc",sc);ls("hdeck","")}
+function recalc(){LS=ORD.map(getL);RAD=LS.map(l=>l.length);NS=RAD.reduce((x,y)=>x*y,1);const g=RAD.join(",")+"|"+getL("hashtags").length;if(ls("ssig")!==g||!sa){sinit();ls("ssig",g)}}
+function digits(c){let n=(sa*(c%NS)+sb)%NS;const d=RAD.map(r=>{const v=n%r;n=Math.floor(n/r);return v});
+ const M=[7,11,13,17,19,23];for(let i=1;i<d.length;i++){let t=0;for(let j=0;j<i;j++)t+=M[j]*d[j];d[i]=(d[i]+t)%RAD[i]}return d}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function tags(){const pool=getL("hashtags");if(pool.length<=4)return pool.slice();
+ let deck=(jget("hdeck")||[]).filter(t=>pool.includes(t));const out=[];
+ while(out.length<4){if(!deck.length)deck=shuffle(pool.filter(t=>!out.includes(t)));out.push(deck.pop())}
+ ls("hdeck",JSON.stringify(deck));return out}
+function pick(c){const d=digits(c),t=LS.map((l,i)=>l[d[i]]);
+ return [t[0]+" "+t[1]+" "+t[2],t[3]+" "+t[4].replace("{p}",t[5]),t[6],tags().join(" ")].join("\n\n")}
+const sinfo=()=>{$("sinfo").textContent="Combinações de texto: "+NS.toLocaleString("pt-BR")+" · já sorteadas: "+sc.toLocaleString("pt-BR")+". Nenhuma se repete. Hashtags: "+getL("hashtags").length+" na lista, 4 por legenda."};
+let qty=+ls("qty")||3;
+const segSync=()=>document.querySelectorAll("#qty button").forEach(b=>b.className=+b.dataset.n==qty?"on":"");
+document.querySelectorAll("#qty button").forEach(b=>b.onclick=()=>{qty=+b.dataset.n;ls("qty",qty);segSync()});
+const sNames=o=>Object.fromEntries(Object.keys(o).map((k,i)=>[k,"Legenda "+(i+1)]));
+$("sgo").onclick=()=>{const o={};for(let i=0;i<qty;i++){o["l"+i]=pick(sc%NS);sc++}ls("sc",sc);sinfo();show(o,sNames(o),$("sout"),"res3");$("sout").scrollIntoView({behavior:"smooth"})};
+$("sreset").onclick=()=>{sinit();sinfo();$("sout").innerHTML="";ls("res3","");toast("Histórico zerado")};
+/* editor de textos nas configurações */
+const bsel=$("bsel");for(const k in DEFS){const o=document.createElement("option");o.value=k;o.textContent=DEFS[k].n;bsel.appendChild(o)}
+const bcnt=()=>{const n=$("btxt").value.split("\n").filter(x=>x.trim()).length;$("bcount").textContent=n+" itens na lista"};
+const bload=()=>{$("btxt").value=getL(bsel.value).join("\n");bcnt()};
+bsel.onchange=bload;$("btxt").oninput=bcnt;
+$("bsave").onclick=()=>{let a=$("btxt").value.split("\n").map(x=>x.trim()).filter(Boolean);
+ if(bsel.value=="hashtags")a=a.map(x=>"#"+x.replace(/^#+/,"").replace(/\s+/g,""));
+ a=[...new Set(a)];if(!a.length)return toast("A lista não pode ficar vazia");
+ ls("blk_"+bsel.value,JSON.stringify(a));recalc();sinfo();bload();toast("Lista salva")};
+$("bdef").onclick=()=>{ls("blk_"+bsel.value,"");recalc();sinfo();bload();toast("Padrão restaurado")};
+document.querySelectorAll("#stabs button").forEach(b=>b.onclick=()=>{const x=b.dataset.t=="x";$("sg").hidden=x;$("sx").hidden=!x;
+ document.querySelectorAll("#stabs button").forEach(y=>y.className=y===b?"on":"");if(x)bload()});
+recalc();sinfo();segSync();
 /* restaura o último resultado */
 const r1=jget("res1"),r2=jget("res2");
-if(r1)show(r1,NV,$("out"),"res1");if(r2)show(r2,NL,$("lout"),"res2");
-if(ls("tab")=="2")tab(2);
+const r3=jget("res3");
+if(r1)show(r1,NV,$("out"),"res1");if(r2)show(r2,NL,$("lout"),"res2");if(r3)show(r3,sNames(r3),$("sout"),"res3");
+if(ls("tab")>1)tab(+ls("tab"));
 </script></body></html>
