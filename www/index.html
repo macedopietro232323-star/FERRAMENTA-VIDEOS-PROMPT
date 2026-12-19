@@ -3,48 +3,82 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Prompts TikTok</title>
 <style>
-:root{--bg:#10202b;--card:#183041;--line:#2b4a60;--tx:#eef3f6;--mut:#9bb3c2;--ac:#f2b134;--er:#ff8a80}
-*{box-sizing:border-box}
+:root{--bg:#10202b;--card:#183041;--line:#2b4a60;--tx:#eef3f6;--mut:#9bb3c2;--ac:#f2b134;--er:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 main{max-width:640px;margin:0 auto;padding:16px}
-h1{font-size:22px;margin:8px 0 12px}
+.top{display:flex;justify-content:space-between;align-items:center;margin:8px 0 12px}
+h1{font-size:22px;margin:0}
+#cfg{background:none;border:0;color:var(--mut);font-size:24px;padding:6px 10px}
 nav{display:flex;gap:8px;margin-bottom:14px}
-nav button{flex:1;padding:10px;border:1px solid var(--line);background:none;color:var(--mut);border-radius:10px;font-size:15px}
+nav button{flex:1;padding:12px;border:1px solid var(--line);background:none;color:var(--mut);border-radius:10px;font-size:15px}
 nav button.on{background:var(--card);color:var(--tx);border-color:var(--ac)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
-label{display:block;color:var(--mut);font-size:14px;margin:8px 0 4px}
+label.l{display:block;color:var(--mut);font-size:14px;margin:8px 0 4px}
 input,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
-textarea{min-height:70px}
-.btn{width:100%;padding:14px;margin-top:12px;background:var(--ac);color:#1a1a1a;border:0;border-radius:10px;font-size:17px;font-weight:700}
-.btn:disabled{opacity:.5}
-.cp{background:none;border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:6px 12px;font-size:14px}
+input[type=file]{padding:8px}
+input::file-selector-button{background:var(--ac);border:0;border-radius:8px;padding:8px 12px;font-weight:700;margin-right:10px}
+textarea{min-height:80px;margin-top:8px}
+#pv{width:100%;max-height:220px;border-radius:8px;margin-top:10px;background:#000}
+.meta{color:var(--mut);font-size:14px;margin-top:6px;word-break:break-all}
+.sw{display:flex;justify-content:space-between;align-items:center;margin-top:14px;cursor:pointer}
+.sw input{display:none}
+.sw i{width:46px;height:26px;background:var(--line);border-radius:13px;position:relative;transition:.2s;flex:none}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:var(--ac)}.sw input:checked+i::after{left:23px}
+.btn{width:100%;padding:14px;margin-top:14px;background:var(--ac);color:#1a1a1a;border:0;border-radius:10px;font-size:17px;font-weight:700}
+.btn.sec{background:none;border:1px solid var(--line);color:var(--tx);margin-top:8px}
+.btn:disabled{opacity:.55}
+.cp{background:none;border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:8px 14px;font-size:14px}
+.bar{display:flex;gap:8px;margin-bottom:12px}.bar .cp{flex:1;padding:10px}
 .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:700}
-pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;color:var(--tx)}
+.row{display:flex;gap:8px}.row input{flex:1}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;user-select:text}
 .msg{color:var(--mut);margin-top:10px}.err{color:var(--er)}
-details summary{color:var(--mut);cursor:pointer}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:9}
+#sheet.open{display:flex}
+#sheet .card{width:100%;max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--tx);color:#111;padding:10px 18px;border-radius:20px;opacity:0;pointer-events:none;transition:.2s;z-index:20}
+#toast.on{opacity:1}
 </style></head><body><main>
-<h1>Prompts TikTok</h1>
-<nav><button id="t1" class="on">Vídeo → prompts</button><button id="t2">Em breve</button></nav>
+<div class="top"><h1>Prompts TikTok</h1><button id="cfg" aria-label="Configurações">⚙</button></div>
+<nav><button id="t1" class="on">Vídeo → prompts</button><button id="t2">Legendas</button></nav>
 
 <section id="p1">
 <div class="card">
-<label>Vídeo de referência</label>
+<label class="l">Vídeo de referência</label>
 <input id="vid" type="file" accept="video/*">
-<label>Tema ou observação (opcional)</label>
-<textarea id="tema" placeholder="Ex.: dicas de vida, conselho de homem experiente"></textarea>
+<video id="pv" controls playsinline muted preload="metadata" hidden></video>
+<div id="meta" class="meta" hidden></div>
+<label class="sw"><span>Adicionar detalhes</span><input id="det" type="checkbox"><i></i></label>
+<div id="dbox" hidden><textarea id="tema" placeholder="Ex.: dicas de vida, siga o modelo de referência"></textarea></div>
 <button class="btn" id="go">Gerar prompts</button>
 <div id="st" class="msg"></div>
 </div>
 <div id="out"></div>
-<details class="card"><summary>Configurações</summary>
-<label>Chave do Gemini (Google AI Studio)</label><input id="key" type="password" autocomplete="off">
-<label>Modelo</label><input id="mod" value="gemini-flash-latest">
-<button class="btn" id="sv">Salvar</button>
-</details>
 </section>
 
-<section id="p2" hidden><div class="card">Novas ferramentas entram aqui.</div></section>
+<section id="p2" hidden>
+<div class="card">
+<label class="l">Sobre o que é o vídeo?</label>
+<textarea id="ltema" placeholder="Cole a fala do vídeo ou descreva o assunto"></textarea>
+<button class="btn" id="lgo">Gerar legendas</button>
+<div id="lst" class="msg"></div>
+</div>
+<div id="lout"></div>
+</section>
 </main>
+
+<div id="sheet"><div class="card">
+<div class="hd"><span>Configurações</span></div>
+<label class="l">Chave do Gemini (Google AI Studio)</label>
+<div class="row"><input id="key" type="password" autocomplete="off"><button class="cp" id="eye">Mostrar</button></div>
+<label class="l">Modelo</label><input id="mod" value="gemini-flash-latest">
+<button class="btn" id="sv">Salvar</button>
+<button class="btn sec" id="cl">Fechar</button>
+</div></div>
+<div id="toast"></div>
+
 <script>
 const $=i=>document.getElementById(i);
 const RULES=`Você cria prompts para vídeos de TikTok com um homem brasileiro gerado por IA.
@@ -53,39 +87,103 @@ Você recebe um vídeo de referência (veja e ouça). Adapte a ideia, nunca copi
 FOTOS: 1 principal + 2 alternativas. Cada prompt é COMPLETO e INDEPENDENTE (o gerador de imagem não tem memória): repita em todos a descrição do homem (cabelo, barba, pele, roupa) e do cenário e luz. Nas alternativas mude só pose, expressão, ângulo da câmera e posição das mãos. Cenário e luz baseados no vídeo.
 ANIMAÇÃO (Google Flow, usando a foto principal): ele fala olhando direto para a câmera, voz calma, grave e natural, português do Brasil, gestos sutis, câmera quase parada, sem cortes, sem música. Inclua a fala: simples, curta (público de 40 a 70 anos), tom caloroso com exclusividade e cobrança carinhosa, pedindo seguir + curtir + comentar, terminando com pedido de comentário simples ("oi", "eu quero", "tô aqui").
 PROIBIDO: mencionar WhatsApp ou botão verde; prometer dinheiro, passagem, moradia ou relacionamento real; sugerir que o personagem é uma pessoa real disponível para a espectadora.
-Responda SOMENTE JSON com as chaves: transcricao (o que se ouve), roteiro (gancho, conflito, virada, pedido final), visual (cenário, luz, roupa, enquadramento), foto_principal, foto_alt1, foto_alt2, animacao. Tudo em português.`;
-const NAMES={transcricao:"O que ele fala",roteiro:"Roteiro",visual:"Visual",foto_principal:"Foto principal",foto_alt1:"Foto alternativa 1",foto_alt2:"Foto alternativa 2",animacao:"Animação (Google Flow)"};
+Responda SOMENTE JSON com as chaves: transcricao (o que se ouve), roteiro (gancho, conflito, virada, pedido final), visual (cenário, luz, roupa, enquadramento), foto_principal, foto_alt1, foto_alt2, animacao, fala (só o texto falado). Tudo em português, cada valor em texto simples.`;
+const LRULES=`Você escreve legendas de alta conversão para TikTok. Público: mulheres de 40 a 70 anos.
+Linguagem extremamente simples e direta, frases curtas. Estrutura: cobrança/atenção + pedido claro de seguir + curtir + comentar. Crie sensação de exclusividade ou cobrança emocional leve. Nunca mencione WhatsApp. Não prometa dinheiro, passagem, moradia nem relacionamento real. Termine incentivando um comentário fácil ("oi", "eu quero", "tô aqui"). Pode usar poucos emojis.
+Responda SOMENTE JSON com as chaves: principal, extra1, extra2 (textos simples). As duas extras devem ter abordagens diferentes da principal.`;
+const NV={transcricao:"O que ele fala",roteiro:"Roteiro",visual:"Visual",foto_principal:"Foto principal",foto_alt1:"Foto alternativa 1",foto_alt2:"Foto alternativa 2",animacao:"Animação (Google Flow)"};
+const NL={principal:"Legenda principal",extra1:"Legenda extra 1",extra2:"Legenda extra 2"};
+const MAXMB=14,DEF="gemini-flash-latest",LITE="gemini-flash-lite-latest";
 const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
-$("key").value=ls("key")||"";$("mod").value=ls("mod")||"gemini-flash-latest";
-$("sv").onclick=()=>{ls("key",$("key").value.trim());ls("mod",$("mod").value.trim());$("st").textContent="Configurações salvas."};
-for(const n of [1,2])$("t"+n).onclick=()=>{$("p1").hidden=n!=1;$("p2").hidden=n!=2;$("t1").className=n==1?"on":"";$("t2").className=n==2?"on":""};
-const say=(t,e)=>{$("st").textContent=t;$("st").className="msg"+(e?" err":"")};
-const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(",")[1]);r.onerror=()=>no();r.readAsDataURL(f)});
-function copy(t,b){const d=()=>{b.textContent="Copiado";setTimeout(()=>b.textContent="Copiar",1500)};
- if(navigator.clipboard)navigator.clipboard.writeText(t).then(d,()=>fb());else fb();
- function fb(){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();d()}}
-function show(o){const out=$("out");out.innerHTML="";
- for(const k in NAMES){if(!o[k])continue;const v=typeof o[k]==="string"?o[k]:JSON.stringify(o[k],null,1);
+const jget=k=>{try{return JSON.parse(ls(k))}catch(e){return null}};
+let fala=ls("fala")||"",pvUrl=null;
+const wait=ms=>new Promise(s=>setTimeout(s,ms));
+function toast(t){const e=$("toast");e.textContent=t;e.className="on";clearTimeout(toast.t);toast.t=setTimeout(()=>e.className="",1800)}
+function say(el,t,err,live){el.textContent=t;el.className="msg"+(err?" err":"");el.dataset.m=live?t:""}
+function copy(t,b){const d=()=>{if(b){const o=b.textContent;b.textContent="Copiado";setTimeout(()=>b.textContent=o,1500)}else toast("Copiado")};
+ const fb=()=>{const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();d()};
+ if(navigator.clipboard)navigator.clipboard.writeText(t).then(d,fb);else fb()}
+const txt=v=>typeof v==="string"?v:JSON.stringify(v,null,1);
+function show(o,N,out,sk){out.innerHTML="";
+ const bar=document.createElement("div");bar.className="bar";
+ const all=document.createElement("button");all.className="cp";all.textContent="Copiar tudo";
+ all.onclick=()=>copy(Object.keys(N).filter(k=>o[k]).map(k=>N[k]+"\n"+txt(o[k])).join("\n\n"),all);
+ const clr=document.createElement("button");clr.className="cp";clr.textContent="Limpar";
+ clr.onclick=()=>{out.innerHTML="";ls(sk,"")};
+ bar.append(all,clr);out.appendChild(bar);
+ for(const k in N){if(!o[k])continue;const v=txt(o[k]);
   const c=document.createElement("div");c.className="card";
-  const h=document.createElement("div");h.className="hd";h.innerHTML="<span></span>";h.firstChild.textContent=NAMES[k];
+  const h=document.createElement("div");h.className="hd";h.innerHTML="<span></span>";h.firstChild.textContent=N[k];
   const b=document.createElement("button");b.className="cp";b.textContent="Copiar";b.onclick=()=>copy(v,b);h.appendChild(b);
-  const p=document.createElement("pre");p.textContent=v;c.append(h,p);out.appendChild(c)}}
-$("go").onclick=async()=>{
- const f=$("vid").files[0],key=ls("key"),mod=ls("mod")||"gemini-flash-latest";
- if(!key)return say("Cole sua chave em Configurações e salve.",1);
- if(!f)return say("Escolha um vídeo.",1);
- if(f.size>14e6)return say("Vídeo grande demais. Use um de até 14 MB (cerca de 30 segundos).",1);
- $("go").disabled=true;$("out").innerHTML="";say("Enviando e analisando o vídeo...");
- try{
-  const data=await b64(f);
-  const body={systemInstruction:{parts:[{text:RULES}]},
-   contents:[{parts:[{inline_data:{mime_type:f.type||"video/mp4",data}},{text:"Gere os prompts a partir deste vídeo de referência."+($("tema").value.trim()?" Observação: "+$("tema").value.trim():"")}]}],
-   generationConfig:{responseMimeType:"application/json"}};
-  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(mod)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
-  const j=await r.json();
-  if(!r.ok){const m=r.status==429?"Limite gratuito atingido. Espere um pouco e tente de novo.":r.status==400||r.status==403?"Chave ou modelo inválido. Confira em Configurações.":"Erro "+r.status;throw new Error(m+(j.error?" ("+j.error.message+")":""))}
-  let t=j.candidates[0].content.parts.map(p=>p.text||"").join("").replace(/^```json|```$/g,"").trim();
-  show(JSON.parse(t));say("Pronto. Toque em Copiar em cada bloco. Marque o vídeo como conteúdo de IA ao postar.");
- }catch(e){say(e.message||"Não consegui gerar. Tente de novo.",1)}
- $("go").disabled=false};
+  const p=document.createElement("pre");p.textContent=v;c.append(h,p);out.appendChild(c)}
+ ls(sk,JSON.stringify(o))}
+/* configurações */
+$("key").value=ls("key")||"";$("mod").value=ls("mod")||DEF;
+const sheet=$("sheet"),openS=v=>sheet.classList.toggle("open",v);
+$("cfg").onclick=()=>openS(true);$("cl").onclick=()=>openS(false);
+sheet.onclick=e=>{if(e.target===sheet)openS(false)};
+$("eye").onclick=()=>{const k=$("key"),s=k.type=="password";k.type=s?"text":"password";$("eye").textContent=s?"Ocultar":"Mostrar"};
+$("sv").onclick=()=>{ls("key",$("key").value.trim().replace(/["'\s]/g,""));ls("mod",$("mod").value.trim()||DEF);openS(false);toast("Configurações salvas")};
+if(!ls("key"))openS(true);
+/* abas */
+function tab(n){$("p1").hidden=n!=1;$("p2").hidden=n!=2;$("t1").className=n==1?"on":"";$("t2").className=n==2?"on":"";ls("tab",n);
+ if(n==2&&!$("ltema").value.trim()&&fala)$("ltema").value=fala;window.scrollTo(0,0)}
+$("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);
+/* detalhes e rascunhos */
+const setDet=()=>{$("dbox").hidden=!$("det").checked;ls("det",$("det").checked?"1":"0")};
+$("det").checked=ls("det")=="1";$("tema").value=ls("tema")||"";$("ltema").value=ls("ltema")||"";setDet();
+$("det").onchange=setDet;$("tema").oninput=()=>ls("tema",$("tema").value);$("ltema").oninput=()=>ls("ltema",$("ltema").value);
+/* escolha do vídeo */
+$("vid").onchange=()=>{const f=$("vid").files[0],pv=$("pv"),m=$("meta");
+ if(pvUrl)URL.revokeObjectURL(pvUrl);pvUrl=null;
+ if(!f){pv.hidden=m.hidden=true;return}
+ pvUrl=URL.createObjectURL(f);pv.src=pvUrl;pv.hidden=false;
+ const mb=f.size/1048576;m.hidden=false;m.textContent=f.name+" · "+mb.toFixed(1)+" MB";
+ if(mb>MAXMB)say($("st"),"Esse vídeo passa de "+MAXMB+" MB. Exporte em 720p no CapCut ou corte um trecho menor.",1);else say($("st"),"")};
+/* chamada ao Gemini com tentativas */
+async function gem(parts,sys,el,tmo){
+ const key=ls("key"),mod=ls("mod")||DEF;
+ if(!key){openS(true);throw new Error("Cole sua chave em ⚙ Configurações.")}
+ if(navigator.onLine===false)throw new Error("Sem internet. Conecte e tente de novo.");
+ const ms=[mod,mod,LITE];let st=0,em="";
+ for(let i=0;i<3;i++){
+  if(i)say(el,"O Google está ocupado. Tentando de novo...",0,1);
+  let r;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),tmo);
+  try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(ms[i])+":generateContent",{method:"POST",signal:ac.signal,headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{parts}],generationConfig:{responseMimeType:"application/json"}})})}
+  catch(e){clearTimeout(to);st=-1;if(i<2)await wait(2000);continue}
+  clearTimeout(to);
+  if(r.ok){let j=null;try{j=await r.json()}catch(e){}
+   const p=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
+   if(!p){st=-3;break}
+   try{let t=p.map(x=>x.text||"").join("");t=t.slice(t.indexOf("{"),t.lastIndexOf("}")+1);return JSON.parse(t)}catch(e){st=-2;continue}}
+  st=r.status;try{em=(await r.json()).error.message||""}catch(e){em=""}
+  if(![429,500,503].includes(st))break;
+  await wait(2500*(i+1))}
+ throw new Error(st==-1?"Sem resposta do Google. Verifique a internet e tente de novo.":st==-2?"A resposta veio incompleta. Toque de novo para tentar.":st==-3?"O Google não gerou resposta para esse conteúdo. Tente outro vídeo.":st==429?"Limite gratuito atingido. Espere um pouco e tente de novo.":(st==503||st==500)?"O Google está sobrecarregado agora. Tente de novo em 1 minuto.":st==404?"Modelo não encontrado. Troque o modelo em ⚙ Configurações.":(/api key/i.test(em)||st==403)?"Chave inválida ou sem permissão. Confira em ⚙ Configurações.":"Erro "+st+(em?" ("+em.slice(0,90)+")":""))}
+/* execução com cronômetro */
+async function run(btn,el,label,fn){
+ if(btn.disabled)return;btn.disabled=true;btn.textContent="Gerando...";
+ const t0=Date.now(),iv=setInterval(()=>{if(el.dataset.m)el.textContent=el.dataset.m+" ("+Math.round((Date.now()-t0)/1000)+"s)"},1000);
+ try{await fn()}catch(e){say(el,e.message||"Não consegui gerar. Tente de novo.",1)}
+ clearInterval(iv);btn.disabled=false;btn.textContent=label}
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(",")[1]);r.onerror=()=>no(new Error("Não consegui ler o vídeo."));r.readAsDataURL(f)});
+$("go").onclick=()=>{const f=$("vid").files[0],el=$("st");
+ if(!f)return say(el,"Escolha um vídeo.",1);
+ if(f.size>MAXMB*1048576)return say(el,"Vídeo grande demais (máx. "+MAXMB+" MB). Exporte em 720p ou corte um trecho.",1);
+ run($("go"),el,"Gerar de novo",async()=>{
+  say(el,"Enviando e analisando o vídeo...",0,1);
+  const data=await b64(f),d=$("det").checked&&$("tema").value.trim();
+  const o=await gem([{inline_data:{mime_type:f.type||"video/mp4",data}},{text:"Gere os prompts a partir deste vídeo de referência."+(d?" Detalhes: "+d:"")}],RULES,el,120000);
+  fala=o.fala||"";ls("fala",fala);show(o,NV,$("out"),"res1");
+  say(el,"Pronto. Marque o vídeo como conteúdo de IA ao postar.");$("out").scrollIntoView({behavior:"smooth"})})};
+$("lgo").onclick=()=>{const t=$("ltema").value.trim(),el=$("lst");
+ if(!t)return say(el,"Escreva ou cole sobre o que é o vídeo.",1);
+ run($("lgo"),el,"Gerar outras",async()=>{
+  say(el,"Criando as legendas...",0,1);
+  const o=await gem([{text:"Assunto/fala do vídeo: "+t}],LRULES,el,45000);
+  show(o,NL,$("lout"),"res2");say(el,"Pronto. Toque em Copiar na que preferir.");$("lout").scrollIntoView({behavior:"smooth"})})};
+/* restaura o último resultado */
+const r1=jget("res1"),r2=jget("res2");
+if(r1)show(r1,NV,$("out"),"res1");if(r2)show(r2,NL,$("lout"),"res2");
+if(ls("tab")=="2")tab(2);
 </script></body></html>
