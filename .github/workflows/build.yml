@@ -14,6 +14,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Usar assinatura fixa
+        run: |
+          mkdir -p ~/.android
+          if base64 -d debug.keystore.b64 > ~/.android/debug.keystore 2>/dev/null && keytool -list -keystore ~/.android/debug.keystore -storepass android >/dev/null 2>&1; then
+            echo "Assinatura fixa OK"
+          else
+            echo "Assinatura fixa invalida, usando a padrao"
+            rm -f ~/.android/debug.keystore
+          fi
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
