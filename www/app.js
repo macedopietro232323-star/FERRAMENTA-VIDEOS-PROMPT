@@ -14,7 +14,7 @@ Linguagem extremamente simples e direta, frases curtas. Estrutura: cobrança/ate
 Responda SOMENTE JSON com as chaves: principal, extra1, extra2 (textos simples). As duas extras devem ter abordagens diferentes da principal.`;
 const NV={transcricao:"O que ele fala",roteiro:"Roteiro",visual:"Visual",foto_principal:"Foto principal",foto_alt1:"Foto alternativa 1",foto_alt2:"Foto alternativa 2",animacao:"Animação (Google Flow)",legenda:"Legenda pronta (sorteio)"};
 const NL={principal:"Legenda principal",extra1:"Legenda extra 1",extra2:"Legenda extra 2"};
-const MAXMB=14,LITEMAX=60,DEF="gemini-flash-latest",LITE="gemini-flash-lite-latest";
+const MAXMB=14,LITEMAX=60,PRO="gemini-flash-latest",LITE="gemini-flash-lite-latest",DEF=LITE;
 const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
 const jget=k=>{try{return JSON.parse(ls(k))}catch(e){return null}};
 let fala=ls("fala")||"",pvUrl=null;
@@ -25,6 +25,8 @@ function copy(t,b){const d=()=>{if(b){const o=b.textContent;b.textContent="Copia
  const fb=()=>{const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();d()};
  if(navigator.clipboard)navigator.clipboard.writeText(t).then(d,fb);else fb()}
 const txt=v=>typeof v==="string"?v:JSON.stringify(v,null,1);
+const BAD=/whats\w*|bot[aã]o verde|casament|casar\b|esposo|esposa|marido|namorad|alian[cç]a|ficar juntos|\bpix\b|dinheiro|passagem|moradia/i;
+const chk=o=>{const m=Object.keys(o).filter(k=>!["transcricao","roteiro","visual"].includes(k)).map(k=>txt(o[k]||"")).join("\n").match(BAD);return m?m[0]:""};
 function show(o,N,out,sk){out.innerHTML="";
  const bar=document.createElement("div");bar.className="bar";
  const all=document.createElement("button");all.className="cp";all.textContent="Copiar tudo";
@@ -76,7 +78,7 @@ async function gem(parts,sys,el,tmo,opt){
  const key=ls("key"),mod=ls("mod")||DEF;
  if(!key){openS(true);throw new Error("Cole sua chave em ⚙ Configurações.")}
  if(navigator.onLine===false)throw new Error("Sem internet. Conecte e tente de novo.");
- const ms=opt.lite?[LITE,LITE,mod]:[mod,mod,LITE];let st=0,em="",lean=true;
+ const ms=opt.lite?[LITE,LITE,mod===LITE?PRO:mod]:[mod,mod,mod===LITE?PRO:LITE];let st=0,em="",lean=true;
  for(let i=0;i<3;i++){
   if(i)say(el,"O Google está ocupado. Tentando de novo...",0,1);
   const gc={responseMimeType:"application/json"};
@@ -94,13 +96,14 @@ async function gem(parts,sys,el,tmo,opt){
   if(![429,500,503].includes(st))break;
   await wait(2500*(i+1))}
  throw new Error(st==-1?"Sem resposta do Google. Verifique a internet e tente de novo.":st==-2?"A resposta veio incompleta. Toque de novo para tentar.":st==-3?"O Google não gerou resposta para esse conteúdo. Tente outro vídeo.":st==429?"Limite gratuito atingido. Espere um pouco e tente de novo.":(st==503||st==500)?"O Google está sobrecarregado agora. Tente de novo em 1 minuto.":st==404?"Modelo não encontrado. Troque o modelo em ⚙ Configurações.":(/api key/i.test(em)||st==403)?"Chave inválida ou sem permissão. Confira em ⚙ Configurações.":"Erro "+st+(em?" ("+em.slice(0,90)+")":""))}
-/* execução com cronômetro (uma geração por vez) */
+/* execução com cronômetro (uma geração por vez, tela acesa) */
 async function run(btn,el,label,fn){
  if(btn.disabled)return;if(run.b)return toast("Aguarde terminar a outra geração");
  run.b=1;btn.disabled=true;btn.textContent="Gerando...";
+ let wl=null;try{if(navigator.wakeLock)wl=await navigator.wakeLock.request("screen")}catch(e){}
  const t0=Date.now(),iv=setInterval(()=>{if(el.dataset.m)el.textContent=el.dataset.m+" ("+Math.round((Date.now()-t0)/1000)+"s)"},1000);
  try{await fn()}catch(e){say(el,e.message||"Não consegui gerar. Tente de novo.",1)}
- clearInterval(iv);run.b=0;btn.disabled=false;btn.textContent=label}
+ clearInterval(iv);try{if(wl)wl.release()}catch(e){}run.b=0;btn.disabled=false;btn.textContent=label}
 const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(",")[1]);r.onerror=()=>no(new Error("Não consegui ler o vídeo."));r.readAsDataURL(f)});
 /* modo leve: 6 quadros pequenos + áudio mono 16 kHz (até 60 s). Se algo falhar, devolve null e o app manda o vídeo inteiro */
 function frames(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),v=document.createElement("video"),out=[],N=6;let k=0,fin=false;
@@ -149,7 +152,9 @@ async function stage2(el,pre){
  const r={transcricao:a.transcricao,roteiro:a.roteiro,visual:a.visual,foto_principal:o.foto_principal,foto_alt1:o.foto_alt1,foto_alt2:o.foto_alt2,animacao:o.animacao};
  r.legenda=pick(sc%NS);sc++;ls("sc",sc);sinfo();
  show(r,NV,$("out"),"res1");
- say(el,"Pronto"+(pre!=null?" (análise "+pre+"s + prompts "+Math.round((Date.now()-t0)/1000)+"s)":" ("+Math.round((Date.now()-t0)/1000)+"s)")+". Marque o vídeo como conteúdo de IA ao postar.");
+ const tm=pre!=null?" (análise "+pre+"s + prompts "+Math.round((Date.now()-t0)/1000)+"s)":" ("+Math.round((Date.now()-t0)/1000)+"s)",bad=chk(r);
+ if(bad)say(el,"Atenção: apareceu \""+bad+"\" nos prompts. Edite ou refaça antes de usar."+tm,1);
+ else say(el,"Pronto"+tm+". Marque o vídeo como conteúdo de IA ao postar.");
  $("out").scrollIntoView({behavior:"smooth"})}
 $("ago").onclick=()=>run($("ago"),$("st"),"Refazer prompts (sem reenviar o vídeo)",()=>stage2($("st")));
 $("go").onclick=()=>{const f=curFile,el=$("st");
@@ -174,7 +179,7 @@ $("lgo").onclick=()=>{const t=$("ltema").value.trim(),el=$("lst");
  run($("lgo"),el,"Gerar outras",async()=>{
   say(el,"Criando as legendas...",0,1);
   const o=await gem([{text:"Assunto/fala do vídeo: "+t}],LRULES,el,45000,{lite:1});
-  show(o,NL,$("lout"),"res2");say(el,"Pronto. Toque em Copiar na que preferir.");$("lout").scrollIntoView({behavior:"smooth"})})};
+  show(o,NL,$("lout"),"res2");const bad=chk(o);if(bad)say(el,"Atenção: apareceu \""+bad+"\" na legenda. Prefira outra ou edite.",1);else say(el,"Pronto. Toque em Copiar na que preferir.");$("lout").scrollIntoView({behavior:"smooth"})})};
 /* legendas por sorteio (sem IA) */
 const DEFS={
 abertura:{n:"Abertura",d:["A vida ensina que o tempo é o bem mais caro, e você escolheu gastar um pouco comigo.","Quem já viveu bastante sabe que uma boa conversa vale mais que muita coisa.","Com o tempo a gente aprende que o que importa mesmo cabe num abraço e num café.","A vida na roça me ensinou a dar valor ao que é simples.","Tem dia que a gente só precisa de alguém que escute com calma.","O tempo passa depressa, e quem para pra ouvir o outro já ganhou o dia.","A gente aprende cedo que respeito e gentileza não saem de moda.","Se você chegou até aqui, é porque ainda sabe valorizar o que é de verdade.","Eu aprendi que a palavra certa na hora certa muda um dia inteiro.","A paciência é uma das coisas mais bonitas que a vida ensina.","Nem tudo que é bom faz barulho, às vezes vem num vídeo de poucos minutos.","Quem tem experiência de vida sabe: o que é feito com carinho dura mais."]},
