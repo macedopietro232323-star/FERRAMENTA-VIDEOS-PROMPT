@@ -2,17 +2,28 @@ const $=i=>document.getElementById(i);
 const PERS=`PERSONAGEM: homem brasileiro de 45 a 55 anos, maduro, atraente e confiante. Formato vertical 9:16, realista, alta qualidade.`;
 const RULES1=`Você analisa um vídeo de referência de TikTok (você recebe quadros do vídeo e o áudio, ou o vídeo inteiro). Seja curto e objetivo.
 Responda SOMENTE JSON com as chaves: transcricao (o que se ouve, resumido se for longo), roteiro (gancho, conflito, virada, pedido final, em poucas linhas), visual (cenário, luz, roupa, enquadramento, em poucas linhas). Tudo em português, cada valor em texto simples.`;
-const RULES2=`Você cria prompts para vídeos de TikTok com um homem brasileiro gerado por IA.
+const rules2=(nf,na)=>{const ks=["foto_principal"];for(let i=1;i<=nf;i++)ks.push("foto_alt"+i);ks.push("animacao");for(let i=1;i<=na;i++)ks.push("anim_alt"+i);ks.push("fala");
+ return `Você cria prompts para vídeos de TikTok com um homem brasileiro gerado por IA.
 ${PERS}
 Você recebe a análise em texto de um vídeo de referência (o que ele fala, roteiro e visual). Adapte a ideia, nunca copie a cena nem a identidade.
-FOTOS: 1 principal + 2 alternativas. Cada prompt é COMPLETO e INDEPENDENTE (o gerador de imagem não tem memória): repita em todos a descrição do homem (cabelo, barba, pele, roupa) e do cenário e luz. Nas alternativas mude só pose, expressão, ângulo da câmera e posição das mãos. Cenário e luz baseados no visual descrito.
-ANIMAÇÃO (Google Flow, usando a foto principal): ele fala olhando direto para a câmera, voz calma, grave e natural, português do Brasil, gestos sutis, câmera quase parada, sem cortes, sem música. Inclua a fala: simples, curta (público de 40 a 70 anos), tom caloroso com exclusividade e cobrança carinhosa, pedindo seguir + curtir + comentar, terminando com pedido de comentário simples ("oi", "eu quero", "tô aqui").
-PROIBIDO: mencionar WhatsApp ou botão verde; prometer dinheiro, passagem, moradia ou relacionamento real; sugerir que o personagem é uma pessoa real disponível para a espectadora.
-Responda SOMENTE JSON com as chaves: foto_principal, foto_alt1, foto_alt2, animacao, fala (só o texto falado). Tudo em português, cada valor em texto simples.`;
+Seja CONCISO: cada prompt de foto com até 90 palavras; cada animação com até 80 palavras, incluindo a fala (fala com até 35 palavras).
+foto_principal: prompt COMPLETO e INDEPENDENTE (o gerador de imagem não tem memória): descreva o homem (cabelo, barba, pele, roupa), o cenário e a luz, baseados no visual descrito.
+`+(nf?`foto_alt1 a foto_alt${nf}: cada uma também COMPLETA e INDEPENDENTE, repetindo a descrição do homem, do cenário e da luz; mude só pose, expressão, ângulo da câmera e posição das mãos.
+`:"")+`animacao (Google Flow, usando a foto principal): ele fala olhando direto para a câmera, voz calma, grave e natural, português do Brasil, gestos sutis, câmera quase parada, sem cortes, sem música. Inclua a fala: simples, curta (público de 40 a 70 anos), tom caloroso com exclusividade e cobrança carinhosa, pedindo seguir + curtir + comentar, terminando com pedido de comentário simples ("oi", "eu quero", "tô aqui").
+`+(na?`anim_alt1 a anim_alt${na}: mesma foto principal e mesmo estilo; mude a fala (texto diferente em cada uma) e os gestos sutis.
+`:"")+`PROIBIDO: mencionar WhatsApp ou botão verde; prometer dinheiro, passagem, moradia ou relacionamento real; sugerir que o personagem é uma pessoa real disponível para a espectadora.
+Responda SOMENTE JSON com as chaves: ${ks.join(", ")} (fala = só o texto falado da animação principal). Tudo em português, cada valor em texto simples.`};
 const LRULES=`Você escreve legendas de alta conversão para TikTok. Público: mulheres de 40 a 70 anos.
 Linguagem extremamente simples e direta, frases curtas. Estrutura: cobrança/atenção + pedido claro de seguir + curtir + comentar. Crie sensação de exclusividade ou cobrança emocional leve. Nunca mencione WhatsApp. Não prometa dinheiro, passagem, moradia nem relacionamento real. Termine incentivando um comentário fácil ("oi", "eu quero", "tô aqui"). Pode usar poucos emojis.
 Responda SOMENTE JSON com as chaves: principal, extra1, extra2 (textos simples). As duas extras devem ter abordagens diferentes da principal.`;
-const NV={transcricao:"O que ele fala",roteiro:"Roteiro",visual:"Visual",foto_principal:"Foto principal",foto_alt1:"Foto alternativa 1",foto_alt2:"Foto alternativa 2",animacao:"Animação (Google Flow)",legenda:"Legenda pronta (sorteio)"};
+const nv=o=>{const n={},add=(k,t)=>{if(k in o)n[k]=t};
+ add("transcricao","O que ele fala");add("roteiro","Roteiro");add("visual","Visual");add("foto_principal","Foto principal");
+ for(let i=1;i<=9;i++)add("foto_alt"+i,"Foto alternativa "+i);
+ add("animacao","Animação (Google Flow)");
+ for(let i=1;i<=9;i++)add("anim_alt"+i,"Animação alternativa "+i);
+ add("legenda","Legenda pronta (sorteio)");
+ for(let i=1;i<=9;i++)add("legenda"+i,"Legenda "+i+" (sorteio)");
+ return n};
 const NL={principal:"Legenda principal",extra1:"Legenda extra 1",extra2:"Legenda extra 2"};
 const MAXMB=14,LITEMAX=60,PRO="gemini-flash-latest",LITE="gemini-flash-lite-latest",DEF=LITE;
 const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
@@ -61,6 +72,15 @@ function tab(n){for(const i of [1,2,3,4,5]){$("p"+i).hidden=n!=i;$("t"+i).classN
 const setDet=()=>{$("dbox").hidden=!$("det").checked;ls("det",$("det").checked?"1":"0")};
 $("det").checked=ls("det")=="1";$("tema").value=ls("tema")||"";$("ltema").value=ls("ltema")||"";setDet();
 $("det").onchange=setDet;$("tema").oninput=()=>ls("tema",$("tema").value);$("ltema").oninput=()=>ls("ltema",$("ltema").value);
+/* opções extras (opcional): variantes de foto, de animação e legendas do sorteio */
+const exb=document.createElement("div");
+const opts=(n,d)=>Array.from({length:n+1},(_,i)=>'<option value="'+i+'">'+i+'</option>').join("");
+exb.innerHTML='<label class="sw"><span>Opções extras</span><input id="ex" type="checkbox"><i></i></label><div id="exbox" hidden><label class="l">Fotos variantes</label><select id="nfa">'+opts(3)+'</select><label class="l">Animações variantes</label><select id="nan">'+opts(3)+'</select><label class="l">Legendas (sorteio)</label><select id="nlg">'+opts(5)+'</select></div>';
+$("dbox").after(exb);
+$("ex").checked=ls("ex")=="1";$("nfa").value=ls("nfa")||"2";$("nan").value=ls("nan")||"0";$("nlg").value=ls("nlg")||"3";
+const setEx=()=>{$("exbox").hidden=!$("ex").checked;ls("ex",$("ex").checked?"1":"0")};setEx();
+$("ex").onchange=setEx;["nfa","nan","nlg"].forEach(i=>$(i).onchange=()=>ls(i,$(i).value));
+const extras=()=>{const e=$("ex").checked;return {nf:e?+$("nfa").value||0:0,na:e?+$("nan").value||0:0,nl:e?+$("nlg").value||0:0}};
 /* escolha do vídeo */
 let curFile=null;
 function showPreview(f){const pv=$("pv"),m=$("meta");
@@ -145,13 +165,17 @@ const fillAna=a=>{$("aT").value=a.transcricao||"";$("aR").value=a.roteiro||"";$(
 async function stage2(el,pre){
  const a=readAna();
  if(!(a.transcricao.trim()||a.roteiro.trim()||a.visual.trim()))throw new Error("A análise está vazia. Gere a partir de um vídeo.");
- const d=$("det").checked&&$("tema").value.trim(),t0=Date.now();
+ const d=$("det").checked&&$("tema").value.trim(),t0=Date.now(),X=extras();
  say(el,"Etapa 2/2: criando os prompts...",0,1);
- const o=await gem([{text:"ANÁLISE DO VÍDEO DE REFERÊNCIA\nO que ele fala: "+a.transcricao+"\nRoteiro: "+a.roteiro+"\nVisual: "+a.visual+(d?"\nDetalhes: "+d:"")+"\n\nGere os prompts."}],RULES2,el,60000);
+ const o=await gem([{text:"ANÁLISE DO VÍDEO DE REFERÊNCIA\nO que ele fala: "+a.transcricao+"\nRoteiro: "+a.roteiro+"\nVisual: "+a.visual+(d?"\nDetalhes: "+d:"")+"\n\nGere os prompts."}],rules2(X.nf,X.na),el,60000);
  fala=txt(o.fala||"");ls("fala",fala);
- const r={transcricao:a.transcricao,roteiro:a.roteiro,visual:a.visual,foto_principal:o.foto_principal,foto_alt1:o.foto_alt1,foto_alt2:o.foto_alt2,animacao:o.animacao};
- r.legenda=pick(sc%NS);sc++;ls("sc",sc);sinfo();
- show(r,NV,$("out"),"res1");
+ const r={foto_principal:o.foto_principal};
+ for(let i=1;i<=X.nf;i++)r["foto_alt"+i]=o["foto_alt"+i];
+ r.animacao=o.animacao;
+ for(let i=1;i<=X.na;i++)r["anim_alt"+i]=o["anim_alt"+i];
+ for(let i=1;i<=X.nl;i++){r["legenda"+i]=pick(sc%NS);sc++}
+ if(X.nl){ls("sc",sc);sinfo()}
+ show(r,nv(r),$("out"),"res1");
  const tm=pre!=null?" (análise "+pre+"s + prompts "+Math.round((Date.now()-t0)/1000)+"s)":" ("+Math.round((Date.now()-t0)/1000)+"s)",bad=chk(r);
  if(bad)say(el,"Atenção: apareceu \""+bad+"\" nos prompts. Edite ou refaça antes de usar."+tm,1);
  else say(el,"Pronto"+tm+". Marque o vídeo como conteúdo de IA ao postar.");
@@ -315,5 +339,5 @@ $("gsave").onclick=async()=>{if(curFile){await addFiles([curFile],"gal");$("gsav
 /* restaura o último resultado */
 const r1=jget("res1"),r2=jget("res2"),r3=jget("res3"),an0=jget("ana");
 if(an0)fillAna(an0);
-if(r1)show(r1,NV,$("out"),"res1");if(r2)show(r2,NL,$("lout"),"res2");if(r3)show(r3,sNames(r3),$("sout"),"res3");
+if(r1)show(r1,nv(r1),$("out"),"res1");if(r2)show(r2,NL,$("lout"),"res2");if(r3)show(r3,sNames(r3),$("sout"),"res3");
 if(ls("tab")>1)tab(+ls("tab"));
